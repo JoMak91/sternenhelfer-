@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Sternenhelfer</title>
+<meta name="theme-color" content="#3b2a7a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--ink:#2b2350;--soft:#7a74a6;--gold:#ffc83d;--gold-d:#e0a800;--ok:#2fbf71;--accent:#7c6cff;--r:22px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{font-family:"Nunito","Varela Round",ui-rounded,"Amazon Ember","Segoe UI",Roboto,system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;overscroll-behavior-y:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:none;padding:0}
+#sky{position:fixed;top:0;left:0;right:0;bottom:0;z-index:-1;transition:opacity .8s;background:linear-gradient(180deg,#9fdcff 0%,#d9f1ff 55%,#fff6d8 100%)}
+.theme-evening #sky{background:linear-gradient(180deg,#5b4bb7 0%,#9a6fc9 55%,#ffb38a 100%)}
+.theme-night #sky{background:radial-gradient(2px 2px at 12% 18%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 32% 8%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 52% 22%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 74% 12%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 88% 30%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 22% 40%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 64% 44%,#fff 50%,transparent 51%),linear-gradient(180deg,#141038 0%,#2a1f5c 60%,#3d2c7a 100%)}
+#app{max-width:1100px;margin:0 auto;padding:10px 14px 110px}
+
+/* Kopfzeile */
+.top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.kids{display:flex;flex-wrap:wrap;align-items:center}
+.kid{display:flex;align-items:center;background:rgba(255,255,255,.5);border:3px solid transparent;border-radius:999px;padding:3px 16px 3px 3px;margin:4px 8px 4px 0;font-weight:900;font-size:1.05rem}
+.kid .av{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:29px;margin-right:8px;background:#fff}
+.kid.on{background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.08)}
+.top-right{display:flex;align-items:center;margin:4px 0}
+.chip{background:rgba(255,255,255,.75);border-radius:999px;padding:9px 14px;font-weight:800;white-space:nowrap;font-size:.98rem}
+.balance{display:flex;align-items:center;background:linear-gradient(180deg,#ffe07a,#ffc83d);box-shadow:0 4px 0 var(--gold-d);border-radius:999px;padding:5px 16px 5px 10px;margin-left:8px;font-size:1.45rem;font-weight:900;color:#5a3d00}
+.balance .s{font-size:1.5rem;margin-right:6px}
+.balance.bump{animation:bump .35s}
+.gear{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.45);font-size:21px;margin-left:8px;opacity:.75}
+
+/* Begrüßung + Weg ins Bett */
+.hello{margin:8px 2px 4px}
+.theme-evening .hello,.theme-night .hello,.theme-evening .slot-h,.theme-night .slot-h,.theme-evening .bal-big,.theme-night .bal-big,.theme-evening .empty,.theme-night .empty{color:#fff}
+.greet{font-size:2rem;font-weight:900;margin:8px 0 2px;line-height:1.15}
+.journey{display:flex;align-items:center}
+.track{flex:1;position:relative;height:24px;border-radius:999px;background:rgba(255,255,255,.6);box-shadow:inset 0 2px 4px rgba(0,0,0,.15);margin:26px 12px 14px 22px}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,#ffd54a,#ffb300);width:0;transition:width .9s cubic-bezier(.3,1.4,.5,1)}
+.walker{position:absolute;top:50%;left:0;font-size:46px;line-height:1;-webkit-transform:translate(-50%,-62%);transform:translate(-50%,-62%);transition:left .9s cubic-bezier(.3,1.4,.5,1);filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}
+.goal{font-size:50px;line-height:1}
+.jl{font-weight:800;font-size:1.08rem;opacity:.95;margin-left:2px}
+
+/* Aufgaben */
+.slot-h{display:flex;align-items:center;flex-wrap:wrap;font-size:1.3rem;font-weight:900;margin:22px 4px 10px}
+.badge{font-size:.8rem;border-radius:999px;padding:4px 11px;margin-left:10px;color:#fff;background:#ff5c8a}
+.badge.ok{background:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));grid-gap:14px}
+.card{position:relative;display:flex;align-items:center;background:#fff;border-radius:var(--r);padding:14px;border:3px solid transparent;box-shadow:0 6px 0 rgba(43,35,80,.12),0 10px 24px rgba(43,35,80,.08);transition:transform .12s;cursor:pointer}
+.card:active{-webkit-transform:scale(.97);transform:scale(.97)}
+.card .ic{width:78px;height:78px;flex:0 0 78px;border-radius:20px;background:#f1efff;display:flex;align-items:center;justify-content:center;font-size:48px;margin-right:14px}
+.card .bd{flex:1;min-width:0}
+.card .nm{font-size:1.3rem;font-weight:900;line-height:1.2}
+.card .st{margin-top:6px;font-size:1.15rem;letter-spacing:2px}
+.chk{width:68px;height:68px;flex:0 0 68px;border-radius:50%;background:#fff;border:4px dashed #c9c3f0;font-size:34px;font-weight:900;color:#c9c3f0;margin-left:8px;display:flex;align-items:center;justify-content:center}
+.card.done{background:#fffbea;border-color:var(--gold)}
+.card.done .ic{background:#fff1c2}
+.card.done .chk{border:4px solid var(--gold);background:#fff4c4;font-size:36px}
+.card.done .nm{opacity:.7}
+.card.just{animation:pop .6s}
+.card.wig .chk{animation:wig .5s}
+.empty{text-align:center;font-weight:800;font-size:1.3rem;padding:40px 10px}
+.empty .big{font-size:80px}
+
+/* Belohnungen */
+.wk{background:rgba(255,255,255,.88);border-radius:22px;padding:14px 10px;margin:16px 0}
+.wk-h{font-weight:900;margin:0 6px 10px;font-size:1.1rem}
+.wk-row{display:flex}
+.wd{flex:1;text-align:center;border-radius:14px;padding:8px 0;margin:0 3px;background:#f4f2ff}
+.wd.today{background:#ffe8a3;box-shadow:inset 0 0 0 3px var(--gold)}
+.wd.fut{opacity:.4}
+.wl{font-weight:800;font-size:.9rem;color:var(--soft)}
+.wn{font-size:1.45rem;font-weight:900}
+.bal-big{font-size:1.5rem;font-weight:900;margin:8px 4px 14px}
+.rw{display:flex;align-items:center;background:#fff;border-radius:var(--r);padding:14px;border:3px solid transparent;box-shadow:0 6px 0 rgba(43,35,80,.12)}
+.rw .ic{width:70px;height:70px;flex:0 0 70px;border-radius:18px;background:#f1efff;display:flex;align-items:center;justify-content:center;font-size:44px;margin-right:12px}
+.rw .bd{flex:1;min-width:0}
+.rw .nm{font-size:1.15rem;font-weight:900;line-height:1.2}
+.rw.can{border-color:var(--gold);background:#fffbea}
+.bar{height:12px;background:#ece9f7;border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#ffd54a,#ffb300);border-radius:99px}
+.cost{font-weight:800;color:var(--soft);font-size:.95rem}
+.rbtn{padding:12px 14px;border-radius:16px;background:#ece9ff;font-weight:900;margin-left:10px;white-space:nowrap;font-size:1rem}
+.rw.can .rbtn{background:linear-gradient(180deg,#ffe07a,#ffc83d);box-shadow:0 4px 0 var(--gold-d);color:#5a3d00}
+
+/* Navigation unten */
+.bottom{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:10px 10px 12px;padding-bottom:calc(12px + env(safe-area-inset-bottom));background:rgba(255,255,255,.93);box-shadow:0 -4px 20px rgba(0,0,0,.1);z-index:5}
+.bottom button{flex:1;max-width:300px;margin:0 6px;padding:13px 8px;border-radius:18px;font-weight:900;font-size:1.15rem;color:var(--soft)}
+.bottom button.on{background:#efeaff;color:var(--ink)}
+
+/* Effekte */
+#fx{position:fixed;left:0;top:0;width:0;height:0;z-index:70;pointer-events:none}
+.fly{position:fixed;left:0;top:0;font-size:40px;line-height:1;transition:transform .9s cubic-bezier(.45,-0.35,.6,1),opacity .9s;pointer-events:none}
+.spark{position:fixed;left:0;top:0;font-size:24px;line-height:1;transition:transform .65s ease-out,opacity .65s ease-in;pointer-events:none}
+.conf{position:fixed;top:-60px;line-height:1;animation-name:fall;animation-timing-function:linear;animation-fill-mode:forwards;pointer-events:none}
+@keyframes fall{to{-webkit-transform:translateY(115vh) rotate(540deg);transform:translateY(115vh) rotate(540deg)}}
+@keyframes pop{0%{transform:scale(1)}30%{transform:scale(1.07)}60%{transform:scale(.97)}100%{transform:scale(1)}}
+@keyframes bump{0%{transform:scale(1)}50%{transform:scale(1.25)}100%{transform:scale(1)}}
+@keyframes wig{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}75%{transform:rotate(14deg)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+@keyframes popin{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.05);opacity:1}100%{transform:scale(1)}}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+
+/* Feier-Overlay */
+.cele{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(20,16,56,.72);display:flex;align-items:center;justify-content:center;z-index:50}
+.cele .box{background:#fff;border-radius:32px;padding:26px 24px;text-align:center;max-width:470px;width:88%;animation:popin .5s}
+.cele .big{font-size:100px;line-height:1.1;animation:float 2.4s ease-in-out infinite}
+.cele h2{font-size:1.8rem;margin:10px 0 6px}
+.cele p{font-size:1.15rem;font-weight:700;color:var(--soft);margin:0 0 18px}
+
+/* Modal */
+.modal{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(20,16,56,.55);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:580px;max-height:92vh;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:26px 26px 0 0;padding:20px 18px 26px;animation:up .25s}
+.sheet.still{animation:none}
+@media (min-width:700px){.modal{align-items:center}.sheet{border-radius:26px}}
+.hidden{display:none!important}
+.m-t{font-size:1.35rem;font-weight:900;margin:0 0 4px}
+.m-actions{display:flex;justify-content:flex-end;margin-top:20px}
+.m-actions .btn{margin:0 0 0 8px}
+
+/* Sperre */
+.gate{text-align:center}
+.g-t{font-weight:900;font-size:1.15rem;color:var(--soft)}
+.gq{font-size:2.4rem;font-weight:900;margin:10px 0 4px}
+.gd{font-size:2.2rem;font-weight:900;min-height:52px;letter-spacing:6px;border-bottom:3px solid #ece9ff;margin:0 auto 16px;width:150px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);grid-gap:10px;max-width:300px;margin:0 auto}
+.pad button{height:62px;border-radius:16px;background:#f1efff;font-size:1.6rem;font-weight:900}
+.shake{animation:shake .4s}
+
+/* Elternbereich */
+.parent{position:fixed;top:0;left:0;right:0;bottom:0;background:#f6f4ff;z-index:30;overflow:auto;-webkit-overflow-scrolling:touch}
+.p-head{position:-webkit-sticky;position:sticky;top:0;background:#3b2a7a;color:#fff;padding:12px 16px 0;z-index:2}
+.p-title{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:1.2rem;max-width:820px;margin:0 auto}
+.p-tabs{display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px auto 0;max-width:820px}
+.p-tabs button{color:#cfc6ff;padding:11px 13px;font-weight:800;white-space:nowrap;border-bottom:4px solid transparent}
+.p-tabs button.on{color:#fff;border-color:var(--gold)}
+.p-body{max-width:820px;margin:0 auto;padding:16px 16px 60px}
+.ph{font-size:1.15rem;font-weight:900;margin:22px 2px 10px}
+.ph small{font-weight:700;color:var(--soft);font-size:.85rem;margin-left:6px}
+.row{display:flex;align-items:center;background:#fff;border-radius:16px;padding:10px 12px;margin-bottom:8px;box-shadow:0 2px 0 rgba(0,0,0,.05)}
+.row.tap{cursor:pointer}
+.row .ic{font-size:30px;width:44px;text-align:center;margin-right:10px;flex:0 0 44px}
+.row .tx{flex:1;min-width:0}
+.t1{font-weight:800}
+.t2{font-size:.86rem;color:var(--soft);margin-top:2px}
+.ib{width:42px;height:42px;flex:0 0 42px;border-radius:12px;background:#f1efff;margin-left:6px;font-size:18px;font-weight:900}
+.ib.del{background:#ffecec}
+.btn{display:inline-block;padding:12px 18px;border-radius:14px;background:var(--accent);color:#fff;font-weight:800;font-size:1rem;margin:4px 6px 4px 0}
+.btn.sec{background:#ece9ff;color:var(--ink)}
+.btn.warn{background:#ffe3e3;color:#c0392b}
+.btn.danger{background:#e74c3c}
+.btn.block{display:block;width:100%;text-align:center;margin:0 0 6px}
+.btn.small{padding:8px 14px}
+.hint{color:var(--soft);font-size:.92rem;line-height:1.4}
+label.f{display:block;font-weight:900;margin:18px 0 8px}
+.in{width:100%;font:inherit;font-size:1.05rem;padding:12px 14px;border:2px solid #ddd8ff;border-radius:14px;background:#fff;color:var(--ink);-webkit-user-select:text;user-select:text;outline:none}
+.in:focus{border-color:var(--accent)}
+textarea.in{min-height:140px;font-family:monospace;font-size:.8rem}
+.seg{display:flex;flex-wrap:wrap}
+.seg button{padding:10px 14px;border-radius:12px;background:#f1efff;margin:0 8px 8px 0;font-weight:800}
+.seg button.on{background:var(--accent);color:#fff}
+.seg.q button{background:#fff7d6;font-size:.9rem;padding:8px 12px}
+.pick{display:flex;align-items:center;margin-bottom:10px}
+.pv{width:64px;height:64px;flex:0 0 64px;border-radius:16px;background:#fff1c2;display:flex;align-items:center;justify-content:center;font-size:40px;margin-right:12px}
+.emojis{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));grid-gap:6px;max-height:190px;overflow:auto;-webkit-overflow-scrolling:touch;padding:2px}
+.emojis button{height:50px;font-size:29px;border-radius:12px;background:#f6f4ff}
+.emojis button.on{background:#ffe8a3;box-shadow:inset 0 0 0 3px var(--gold)}
+.ideas{display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+.ideas button{white-space:nowrap;background:#fff7d6;border-radius:999px;padding:8px 12px;margin-right:8px;font-weight:700}
+.sw{width:56px;height:32px;border-radius:99px;background:#d8d4f0;position:relative;flex:0 0 56px;transition:background .2s}
+.sw i{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw.on{background:var(--ok)}
+.sw.on i{left:27px}
+.tg{width:38px;height:38px;flex:0 0 38px;border-radius:11px;border:3px solid #d8d4f0;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:20px}
+.tg.on{background:var(--ok);border-color:var(--ok)}
+.kcard{background:#fff;border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 2px 0 rgba(0,0,0,.05)}
+.krow{display:flex;align-items:center}
+.kav{width:64px;height:64px;flex:0 0 64px;border-radius:50%;font-size:38px;margin-right:12px}
+.cols{display:flex;flex-wrap:wrap;margin-top:8px}
+.col{width:34px;height:34px;border-radius:50%;margin:0 8px 4px 0;border:3px solid #fff;box-shadow:0 0 0 2px #e4e0fa}
+.col.on{box-shadow:0 0 0 3px var(--ink)}
+.kst{display:flex;align-items:center;flex-wrap:wrap;margin-top:12px}
+.kst b{font-size:1.2rem;margin:0 10px}
+.none{color:var(--soft);font-weight:700;padding:4px 4px 8px}
+.warnbox{background:#fff3cd;border-radius:14px;padding:12px;font-weight:700;margin-bottom:12px}
+.ver{color:var(--soft);font-size:.85rem;margin-top:30px;text-align:center}
+#toast{position:fixed;left:50%;bottom:100px;-webkit-transform:translateX(-50%);transform:translateX(-50%);background:#2b2350;color:#fff;padding:12px 18px;border-radius:14px;font-weight:800;z-index:80;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center}
+#toast.show{opacity:1}
+
+@media (max-width:480px){
+  .greet{font-size:1.6rem}
+  .card .ic{width:64px;height:64px;flex-basis:64px;font-size:40px}
+  .chk{width:58px;height:58px;flex-basis:58px;font-size:28px}
+  .card .nm{font-size:1.15rem}
+  .chip{font-size:.85rem;padding:8px 10px}
+  .balance{font-size:1.25rem}
+  .grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body class="theme-day">
+<div id="sky"></div>
+<div id="app">
+  <header class="top">
+    <div class="kids" id="kidTabs"></div>
+    <div class="top-right">
+      <div class="chip" id="bedtime"></div>
+      <button class="balance" id="balance" aria-label="Meine Sterne"><span class="s">⭐</span><span id="balNum">0</span></button>
+      <button class="gear" id="parentBtn" aria-label="Elternbereich">⚙️</button>
+    </div>
+  </header>
+  <section class="hello">
+    <div class="greet" id="greet"></div>
+    <div class="journey">
+      <div class="track"><div class="fill" id="fill"></div><div class="walker" id="walker"></div></div>
+      <div class="goal">🛏️</div>
+    </div>
+    <div class="jl" id="jl"></div>
+  </section>
+  <main id="view"></main>
+</div>
+<nav class="bottom">
+  <button data-view="tasks" class="on">✅ Aufgaben</button>
+  <button data-view="rewards">🎁 Belohnungen</button>
+</nav>
+<div id="parent" class="parent hidden"></div>
+<div id="modal" class="modal hidden"></div>
+<div id="fx"></div>
+<div id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- Grunddaten ----------
+  var KEY = 'sternenhelfer-v1';
+  var VERSION = '1.0';
+  var SLOTS = [
+    { id: 'morgens', label: 'Morgens', icon: '☀️' },
+    { id: 'tag', label: 'Tagsüber', icon: '🌤️' },
+    { id: 'abends', label: 'Abends', icon: '🌙' }
+  ];
+  var DAYS = [{ n: 1, l: 'Mo' }, { n: 2, l: 'Di' }, { n: 3, l: 'Mi' }, { n: 4, l: 'Do' }, { n: 5, l: 'Fr' }, { n: 6, l: 'Sa' }, { n: 0, l: 'So' }];
+  var ALLDAYS = [1, 2, 3, 4, 5, 6, 0];
+  var COLORS = ['#ff6fa8', '#7c6cff', '#2fb8a6', '#ff9f1c', '#3a9bff', '#e4572e', '#8bc34a'];
+  var TASK_EMOJI = '🦷 🧼 🛁 🚿 🚽 👕 👚 👖 🧦 👟 🧥 🧤 🧢 🛏️ 😴 📖 📚 🧸 🧩 🎲 🖍️ 🎨 🧺 🍽️ 🥄 🥛 🍎 🍌 🥕 🥦 🍞 🗑️ 🧹 🧽 🧴 💇 🌱 💧 🌻 🐶 🐱 🐟 🐰 🎒 🚗 🏃 🤸 🎵 🙏 🤗 ❤️ 👋 ☀️ 🌙 ⭐ ✨'.split(' ');
+  var REWARD_EMOJI = '🍦 🍪 🍫 🍭 🍰 🍕 🍿 📖 🎈 🎁 🧸 🎬 📺 🎮 🎠 🏞️ 🏊 🚲 🛴 🎨 🖍️ 🦄 🐴 🚂 ⚽ 🎪 💖 👑'.split(' ');
+  var AVATARS = '🦄 🐻 🐰 🦁 🐸 🐼 🦊 🐱 🐶 🐵 🐯 🐨 🐧 🐥 🐞 🦋 🐳 🐢 🦖 🌸'.split(' ');
+  var IDEAS = [
+    ['Zähne putzen', '🦷', 'abends'], ['Hände waschen', '🧼', 'tag'], ['Selbst anziehen', '👕', 'morgens'],
+    ['Schlafanzug anziehen', '👚', 'abends'], ['Spielzeug aufräumen', '🧸', 'tag'], ['Schuhe ins Regal', '👟', 'tag'],
+    ['Jacke aufhängen', '🧥', 'tag'], ['Wäsche in den Korb', '🧺', 'abends'], ['Tisch decken helfen', '🍽️', 'tag'],
+    ['Teller wegbringen', '🍽️', 'tag'], ['Bett machen', '🛏️', 'morgens'], ['Pflanzen gießen', '🌱', 'tag'],
+    ['Buch aussuchen', '📖', 'abends'], ['Bücher ins Regal', '📚', 'abends'], ['Socken ausziehen', '🧦', 'abends'],
+    ['Aufs Töpfchen gehen', '🚽', 'abends'], ['Wasser trinken', '🥛', 'tag'], ['Obst essen', '🍎', 'tag'],
+    ['Müll wegwerfen', '🗑️', 'tag'], ['Beim Fegen helfen', '🧹', 'tag'], ['Kuscheltiere ins Bett', '🧸', 'abends'],
+    ['Haare kämmen', '💇', 'morgens'], ['Eincremen', '🧴', 'abends'], ['Malsachen aufräumen', '🖍️', 'tag'],
+    ['Tisch abwischen', '🧽', 'tag'], ['Baden', '🛁', 'abends']
+  ];
+  var PRAISE = ['Super', 'Toll gemacht', 'Klasse', 'Spitze', 'Wow', 'Prima', 'Bravo', 'Fantastisch', 'Juhu'];
+
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function dayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function rnd(n) { return Math.floor(Math.random() * n); }
+  function $(s, r) { return (r || document).querySelector(s); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function closest(el, sel) {
+    while (el && el.nodeType === 1) {
+      if ((el.matches || el.webkitMatchesSelector).call(el, sel)) return el;
+      el = el.parentNode;
+    }
+    return null;
+  }
+  function rgba(hex, a) {
+    var h = String(hex || '').replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var n = parseInt(h, 16);
+    if (isNaN(n)) return 'rgba(124,108,255,' + a + ')';
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+  }
+  function starsStr(n) { var s = ''; for (var i = 0; i < n; i++) s += '⭐'; return s; }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  function defaults() {
+    var k1 = uid();
+    function t(name, icon, stars, slot) { return { id: uid(), name: name, icon: icon, stars: stars, slot: slot, days: ALLDAYS.slice(), kids: [] }; }
+    return {
+      v: 1,
+      kids: [{ id: k1, name: 'Eliana', avatar: '🦄', color: '#ff6fa8', balance: 0, total: 0 }],
+      tasks: [
+        t('Selbst anziehen', '👕', 1, 'morgens'), t('Zähne putzen', '🦷', 1, 'morgens'),
+        t('Hände waschen', '🧼', 1, 'tag'), t('Teller wegbringen', '🍽️', 1, 'tag'),
+        t('Spielzeug aufräumen', '🧸', 2, 'tag'), t('Schuhe ins Regal', '👟', 1, 'tag'),
+        t('Wäsche in den Korb', '🧺', 1, 'abends'), t('Schlafanzug anziehen', '👚', 1, 'abends'),
+        t('Zähne putzen', '🦷', 1, 'abends'), t('Buch aussuchen', '📖', 1, 'abends')
+      ],
+      rewards: [
+        { id: uid(), name: 'Extra Gute-Nacht-Geschichte', icon: '📖', cost: 5 },
+        { id: uid(), name: 'Eis essen', icon: '🍦', cost: 10 },
+        { id: uid(), name: 'Ausflug zum Spielplatz', icon: '🎈', cost: 15 },
+        { id: uid(), name: 'Film schauen', icon: '🎬', cost: 20 }
+      ],
+      done: {},
+      log: [],
+      settings: { bedtime: '19:30', sound: true, speech: true, confirm: false },
+      active: k1,
+      welcomed: false
+    };
+  }
+
+  function migrate(o) {
+    var d = defaults();
+    if (!o || !o.kids || !o.kids.length) return d;
+    o.settings = o.settings || {};
+    for (var k in d.settings) if (o.settings[k] === undefined) o.settings[k] = d.settings[k];
+    o.tasks = o.tasks || [];
+    o.rewards = o.rewards || [];
+    o.done = o.done || {};
+    o.log = o.log || [];
+    o.kids.forEach(function (kid) {
+      kid.balance = +kid.balance || 0; kid.total = +kid.total || 0;
+      kid.avatar = kid.avatar || '⭐'; kid.color = kid.color || COLORS[0];
+    });
+    o.tasks.forEach(function (t) {
+      if (!t.days || !t.days.length) t.days = ALLDAYS.slice();
+      if (!t.kids) t.kids = [];
+      t.stars = Math.max(1, Math.min(3, +t.stars || 1));
+      if (!t.slot) t.slot = 'tag';
+    });
+    var ok = false;
+    o.kids.forEach(function (kid) { if (kid.id === o.active) ok = true; });
+    if (!ok) o.active = o.kids[0].id;
+    return o;
+  }
+
+  // ---------- Speichern ----------
+  var canStore = true;
+  function load() {
+    try {
+      var s = window.localStorage.getItem(KEY);
+      if (s) return migrate(JSON.parse(s));
+    } catch (e) { canStore = false; }
+    return defaults();
+  }
+  function save() {
+    try { window.localStorage.setItem(KEY, JSON.stringify(S)); canStore = true; }
+    catch (e) { canStore = false; }
+  }
+  function pruneOld() {
+    var cut = dayKey(new Date(Date.now() - 70 * 864e5));
+    for (var k in S.done) if (k < cut) delete S.done[k];
+  }
+
+  var S = load();
+  pruneOld();
+  var view = 'tasks';
+  var lastDone = null;
+  var curDay = dayKey();
+
+  // ---------- Hilfen ----------
+  function kidById(id) { for (var i = 0; i < S.kids.length; i++) if (S.kids[i].id === id) return S.kids[i]; return null; }
+  function taskById(id) { for (var i = 0; i < S.tasks.length; i++) if (S.tasks[i].id === id) return S.tasks[i]; return null; }
+  function rewardById(id) { for (var i = 0; i < S.rewards.length; i++) if (S.rewards[i].id === id) return S.rewards[i]; return null; }
+  function activeKid() { return kidById(S.active) || S.kids[0]; }
+  function tasksFor(kid, date) {
+    var wd = (date || new Date()).getDay();
+    return S.tasks.filter(function (t) {
+      return t.days.indexOf(wd) >= 0 && (!t.kids.length || t.kids.indexOf(kid.id) >= 0);
+    });
+  }
+  function doneMap(kidId, key) { var d = S.done[key || dayKey()]; return (d && d[kidId]) || {}; }
+  function starsOn(kidId, key) { var m = doneMap(kidId, key), n = 0; for (var x in m) n += m[x]; return n; }
+  function nowMin() { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+  function bedMin() { var p = String(S.settings.bedtime || '19:30').split(':'); return (+p[0]) * 60 + (+p[1] || 0); }
+  function eveningStart() { return Math.min(17 * 60, bedMin() - 120); }
+  function currentSlot() {
+    var m = nowMin();
+    if (m < 11 * 60) return 'morgens';
+    if (m >= eveningStart()) return 'abends';
+    return 'tag';
+  }
+  function slotLabel(id) { for (var i = 0; i < SLOTS.length; i++) if (SLOTS[i].id === id) return SLOTS[i].icon + ' ' + SLOTS[i].label; return ''; }
+  function daysText(days) {
+    if (days.length === 7) return 'jeden Tag';
+    var s = days.slice().sort().join(',');
+    if (s === '1,2,3,4,5') return 'Mo–Fr';
+    if (s === '0,6') return 'Sa + So';
+    return DAYS.filter(function (d) { return days.indexOf(d.n) >= 0; }).map(function (d) { return d.l; }).join(', ');
+  }
+  function kidsText(ids) {
+    if (!ids.length) return S.kids.length > 1 ? 'alle Kinder' : '';
+    return ids.map(function (id) { var k = kidById(id); return k ? k.name : ''; }).filter(Boolean).join(', ');
+  }
+  function toast(msg) {
+    var t = $('#toast'); t.textContent = msg; t.className = 'show';
+    clearTimeout(toast._t); toast._t = setTimeout(function () { t.className = ''; }, 2200);
+  }
+
+  // ---------- Ton & Sprache ----------
+  var actx = null;
+  function chime(big) {
+    if (!S.settings.sound) return;
+    try {
+      if (!actx) { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; actx = new AC(); }
+      if (actx.state === 'suspended' && actx.resume) actx.resume();
+      var notes = big ? [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568] : [659.25, 783.99, 1046.5];
+      var t0 = actx.currentTime + 0.02;
+      notes.forEach(function (f, i) {
+        var o = actx.createOscillator(), g = actx.createGain(), at = t0 + i * (big ? 0.1 : 0.09);
+        o.type = 'triangle'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.exponentialRampToValueAtTime(0.22, at + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + 0.55);
+        o.connect(g); g.connect(actx.destination);
+        o.start(at); o.stop(at + 0.6);
+      });
+    } catch (e) { }
+  }
+  var voice = null;
+  function pickVoice() {
+    try {
+      var vs = window.speechSynthesis.getVoices();
+      for (var i = 0; i < vs.length; i++) if (/^de/i.test(vs[i].lang)) { voice = vs[i]; break; }
+    } catch (e) { }
+  }
+  if ('speechSynthesis' in window) {
+    pickVoice();
+    try { window.speechSynthesis.onvoiceschanged = pickVoice; } catch (e) { }
+  }
+  function say(txt) {
+    if (!S.settings.speech || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(txt);
+      u.lang = 'de-DE'; if (voice) u.voice = voice;
+      u.rate = 0.95; u.pitch = 1.15;
+      window.speechSynthesis.speak(u);
+    } catch (e) { }
+  }
+  function starWord(n) { return n === 1 ? 'Ein Stern!' : n === 2 ? 'Zwei Sterne!' : n === 3 ? 'Drei Sterne!' : n + ' Sterne!'; }
+
+  // ---------- Effekte ----------
+  var fx = $('#fx');
+  function rm(el) { return function () { if (el.parentNode) el.parentNode.removeChild(el); }; }
+  function setT(el, v) { el.style.webkitTransform = v; el.style.transform = v; }
+  function flyStars(from, n, onLand) {
+    var tr = $('#balance').getBoundingClientRect();
+    var to = { x: tr.left + 26, y: tr.top + tr.height / 2 - 20 };
+    for (var i = 0; i < n; i++) {
+      (function (i) {
+        setTimeout(function () {
+          var s = document.createElement('div');
+          s.className = 'fly'; s.textContent = '⭐';
+          setT(s, 'translate(' + (from.x - 20 + (i - (n - 1) / 2) * 34) + 'px,' + (from.y - 20) + 'px) scale(1.7)');
+          fx.appendChild(s);
+          s.getBoundingClientRect();
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              setT(s, 'translate(' + to.x + 'px,' + to.y + 'px) scale(.7)');
+              s.style.opacity = '0.85';
+            });
+          });
+          setTimeout(function () { rm(s)(); onLand(i); }, 960);
+        }, i * 190);
+      })(i);
+    }
+  }
+  function burst(from) {
+    for (var i = 0; i < 10; i++) {
+      var s = document.createElement('div');
+      s.className = 'spark'; s.textContent = i % 2 ? '✨' : '⭐';
+      setT(s, 'translate(' + (from.x - 12) + 'px,' + (from.y - 12) + 'px) scale(.3)');
+      fx.appendChild(s);
+      s.getBoundingClientRect();
+      (function (s, a, dist) {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            setT(s, 'translate(' + (from.x - 12 + Math.cos(a) * dist) + 'px,' + (from.y - 12 + Math.sin(a) * dist) + 'px) scale(1.1)');
+            s.style.opacity = '0';
+          });
+        });
+      })(s, i / 10 * Math.PI * 2, 70 + Math.random() * 40);
+      setTimeout(rm(s), 800);
+    }
+  }
+  function confetti(n) {
+    var em = ['⭐', '🌟', '✨', '💛', '🎉', '⭐'];
+    for (var i = 0; i < n; i++) {
+      var s = document.createElement('div');
+      s.className = 'conf'; s.textContent = em[i % em.length];
+      s.style.left = (Math.random() * 100) + 'vw';
+      s.style.fontSize = (20 + Math.random() * 26) + 'px';
+      var dur = 2.2 + Math.random() * 2;
+      s.style.animationDuration = dur + 's';
+      s.style.animationDelay = (Math.random() * 0.9) + 's';
+      fx.appendChild(s);
+      setTimeout(rm(s), (dur + 1.2) * 1000);
+    }
+  }
+  function bumpBalance() {
+    var b = $('#balance'); b.className = 'balance'; b.getBoundingClientRect(); b.className = 'balance bump';
+  }
+  function celebrate(big, title, text, btn) {
+    var c = document.createElement('div');
+    c.className = 'cele';
+    c.innerHTML = '<div class="box"><div class="big">' + big + '</div><h2>' + esc(title) + '</h2><p>' + esc(text) + '</p><button class="btn" style="font-size:1.25rem;padding:14px 26px">' + esc(btn || 'Juhu! 🎉') + '</button></div>';
+    c.addEventListener('click', function (e) { if (closest(e.target, '.btn')) rm(c)(); });
+    document.body.appendChild(c);
+  }
+
+  // ---------- Darstellung Kinder ----------
+  function applyTheme() {
+    var m = nowMin(), b = bedMin(), c = 'theme-day';
+    if (m >= b || m < 300) c = 'theme-night';
+    else if (m >= eveningStart()) c = 'theme-evening';
+    document.body.className = c;
+  }
+  function bedText() {
+    var m = nowMin(), b = bedMin(), diff = b - m;
+    if (m < 300 || diff <= 0) return '😴 Schlafenszeit';
+    if (diff > 6 * 60) return '🌙 ' + S.settings.bedtime + ' Uhr';
+    var h = Math.floor(diff / 60), mm = diff % 60, s = [];
+    if (h) s.push(h + ' Std');
+    if (mm) s.push(mm + ' Min');
+    return '🌙 noch ' + s.join(' ');
+  }
+  function greeting() {
+    var h = new Date().getHours();
+    if (h < 11) return 'Guten Morgen';
+    if (nowMin() >= eveningStart()) return 'Guten Abend';
+    return 'Hallo';
+  }
+  function renderHeader() {
+    var k = activeKid(), h = '';
+    S.kids.forEach(function (kid) {
+      var on = kid.id === k.id;
+      h += '<button class="kid' + (on ? ' on' : '') + '" data-kid="' + kid.id + '"' + (on ? ' style="border-color:' + esc(kid.color) + '"' : '') + '>' +
+        '<span class="av" style="background:' + rgba(kid.color, 0.25) + '">' + esc(kid.avatar) + '</span><span>' + esc(kid.name) + '</span></button>';
+    });
+    $('#kidTabs').innerHTML = h;
+    $('#bedtime').textContent = bedText();
+    $('#balNum').textContent = k.balance;
+    var list = tasksFor(k), dm = doneMap(k.id), d = 0;
+    list.forEach(function (t) { if (dm[t.id]) d++; });
+    var pct = list.length ? d / list.length : 1;
+    $('#fill').style.width = (pct * 100) + '%';
+    $('#walker').style.left = (pct * 100) + '%';
+    $('#walker').textContent = k.avatar;
+    $('#greet').textContent = greeting() + ', ' + k.name + '!';
+    var rest = list.length - d, today = starsOn(k.id);
+    $('#jl').textContent = !list.length ? 'Heute ist frei! 🎉'
+      : rest === 0 ? (nowMin() >= eveningStart() ? 'Alles geschafft – ab ins Bett! 🌙' : 'Alles geschafft! 🎉') + ' Heute ' + today + ' ⭐'
+        : 'Noch ' + rest + (rest === 1 ? ' Aufgabe' : ' Aufgaben') + ' bis ins Bett · heute ' + today + ' ⭐';
+  }
+  function renderTasks() {
+    var k = activeKid(), list = tasksFor(k), dm = doneMap(k.id), cs = currentSlot(), h = '';
+    if (!list.length) {
+      h = '<div class="empty"><div class="big">🎉</div><div>Heute gibt es keine Aufgaben.</div></div>';
+    }
+    var order = SLOTS.filter(function (s) { return s.id === cs; }).concat(SLOTS.filter(function (s) { return s.id !== cs; }));
+    order.forEach(function (s) {
+      var ts = list.filter(function (t) { return t.slot === s.id; });
+      if (!ts.length) return;
+      var open = ts.filter(function (t) { return !dm[t.id]; }).length;
+      h += '<div class="slot-h"><span>' + s.icon + ' ' + s.label + '</span>' +
+        (open === 0 ? '<span class="badge ok">✓ fertig</span>' : (s.id === cs ? '<span class="badge">jetzt dran</span>' : '')) + '</div><div class="grid">';
+      ts.forEach(function (t) {
+        var dn = !!dm[t.id];
+        h += '<div class="card' + (dn ? ' done' : '') + (t.id === lastDone ? ' just' : '') + '" data-task="' + t.id + '">' +
+          '<div class="ic">' + esc(t.icon) + '</div><div class="bd"><div class="nm">' + esc(t.name) + '</div><div class="st">' + starsStr(t.stars) + '</div></div>' +
+          '<div class="chk">' + (dn ? '⭐' : '✓') + '</div></div>';
+      });
+      h += '</div>';
+    });
+    $('#view').innerHTML = h;
+    lastDone = null;
+  }
+  function renderRewards() {
+    var k = activeKid(), d = new Date(), wd = (d.getDay() + 6) % 7;
+    var mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - wd);
+    var h = '<div class="wk"><div class="wk-h">⭐ Meine Woche</div><div class="wk-row">';
+    for (var i = 0; i < 7; i++) {
+      var dd = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i);
+      var fut = i > wd;
+      h += '<div class="wd' + (i === wd ? ' today' : '') + (fut ? ' fut' : '') + '"><div class="wl">' + DAYS[i].l + '</div><div class="wn">' + (fut ? '·' : starsOn(k.id, dayKey(dd))) + '</div></div>';
+    }
+    h += '</div></div><div class="bal-big">' + esc(k.avatar) + ' Du hast ' + k.balance + ' ⭐</div>';
+    if (!S.rewards.length) {
+      h += '<div class="empty"><div class="big">🎁</div><div>Mama oder Papa können hier Belohnungen eintragen.</div></div>';
+    } else {
+      h += '<div class="grid">';
+      S.rewards.slice().sort(function (a, b) { return a.cost - b.cost; }).forEach(function (r) {
+        var can = k.balance >= r.cost, p = Math.min(1, k.balance / r.cost);
+        h += '<div class="rw' + (can ? ' can' : '') + '" data-redeem="' + r.id + '"><div class="ic">' + esc(r.icon) + '</div><div class="bd"><div class="nm">' + esc(r.name) + '</div>' +
+          '<div class="bar"><i style="width:' + (p * 100) + '%"></i></div><div class="cost">' + r.cost + ' ⭐</div></div>' +
+          '<button class="rbtn">' + (can ? 'Einlösen!' : 'noch ' + (r.cost - k.balance) + ' ⭐') + '</button></div>';
+      });
+      h += '</div>';
+    }
+    $('#view').innerHTML = h;
+  }
+  function renderAll() {
+    applyTheme();
+    renderHeader();
+    if (view === 'tasks') renderTasks(); else renderRewards();
+    var bs = document.querySelectorAll('.bottom button');
+    for (var i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute('data-view') === view ? 'on' : '';
+  }
+
+  // ---------- Aktionen Kinder ----------
+  function centerOf(el) { var r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+  function complete(t, from) {
+    var k = activeKid(), key = dayKey();
+    if (!S.done[key]) S.done[key] = {};
+    if (!S.done[key][k.id]) S.done[key][k.id] = {};
+    if (S.done[key][k.id][t.id]) return;
+    S.done[key][k.id][t.id] = t.stars;
+    var before = k.balance;
+    k.balance += t.stars; k.total += t.stars;
+    save();
+    chime(false);
+    burst(from);
+    lastDone = t.id;
+    renderHeader();
+    renderTasks();
+    $('#balNum').textContent = before;
+    flyStars(from, t.stars, function (i) { $('#balNum').textContent = before + i + 1; bumpBalance(); });
+    say(PRAISE[rnd(PRAISE.length)] + ', ' + k.name + '! ' + t.name + ' geschafft! ' + starWord(t.stars));
+    var list = tasksFor(k), dm = doneMap(k.id);
+    var all = list.length && list.every(function (x) { return dm[x.id]; });
+    if (all) {
+      setTimeout(function () {
+        var n = starsOn(k.id);
+        var night = nowMin() >= eveningStart();
+        chime(true); confetti(45);
+        celebrate(night ? '🌙' : '🏆', 'Alles geschafft, ' + k.name + '!',
+          'Du hast heute ' + n + ' Sterne gesammelt. ' + (night ? 'Jetzt ab ins Bett – schlaf schön! 😴' : 'Du bist ein echter Sternenhelfer!'),
+          night ? 'Gute Nacht 😴' : 'Juhu! 🎉');
+        say('Wow, ' + k.name + '! Du hast heute alles geschafft! ' + (night ? 'Schlaf schön!' : 'Du bist ein echter Sternenhelfer!'));
+      }, 1300);
+    }
+  }
+  function onTaskTap(card) {
+    var t = taskById(card.getAttribute('data-task'));
+    if (!t) return;
+    var k = activeKid();
+    if (doneMap(k.id)[t.id]) {
+      card.className = card.className.replace(' wig', '') + ' wig';
+      setTimeout(function () { card.className = card.className.replace(' wig', ''); }, 520);
+      say('Das hast du schon geschafft! Super!');
+      return;
+    }
+    var from = centerOf(card.querySelector('.chk'));
+    if (S.settings.confirm) {
+      say(t.name + '? Zeig es Mama oder Papa!');
+      gate(function () { complete(t, from); }, '👍 Mama oder Papa bestätigen: ' + t.name);
+    } else {
+      complete(t, from);
+    }
+  }
+  function onRewardTap(el) {
+    var r = rewardById(el.getAttribute('data-redeem')), k = activeKid();
+    if (!r) return;
+    if (k.balance < r.cost) {
+      var n = r.cost - k.balance;
+      say(r.name + '. Noch ' + (n === 1 ? 'einen Stern' : n + ' Sterne') + ' sammeln!');
+      return;
+    }
+    say(r.name + '! Frag Mama oder Papa!');
+    gate(function () {
+      confirmBox('„' + esc(r.name) + '“ für ' + r.cost + ' ⭐ einlösen?', 'Einlösen', function () {
+        k.balance -= r.cost;
+        S.log.unshift({ d: dayKey(), k: k.id, n: r.name, i: r.icon, c: r.cost });
+        S.log = S.log.slice(0, 100);
+        save(); renderAll();
+        chime(true); confetti(35);
+        celebrate(esc(r.icon), r.name + '!', 'Das hast du dir mit ' + r.cost + ' Sternen verdient, ' + k.name + '!', 'Juhu! 🎉');
+        say('Juhu! ' + r.name + '!');
+      });
+    }, '🎁 Belohnung einlösen');
+  }
+
+  // ---------- Modal ----------
+  var modalClick = null, modalInput = null;
+  function openModal(html) {
+    var m = $('#modal'), open = m.className.indexOf('hidden') < 0;
+    m.innerHTML = '<div class="sheet' + (open ? ' still' : '') + '">' + html + '</div>';
+    m.className = 'modal';
+  }
+  function closeModal() {
+    var m = $('#modal'); m.className = 'modal hidden'; m.innerHTML = '';
+    modalClick = null; modalInput = null;
+  }
+  $('#modal').addEventListener('click', function (e) {
+    if (e.target.id === 'modal') { closeModal(); return; }
+    if (modalClick) modalClick(e);
+  });
+  $('#modal').addEventListener('input', function (e) { if (modalInput) modalInput(e); });
+  function confirmBox(html, yes, onYes, danger) {
+    openModal('<div class="m-t">' + html + '</div><div class="m-actions"><button class="btn sec" data-c="no">Abbrechen</button><button class="btn' + (danger ? ' danger' : '') + '" data-c="yes">' + yes + '</button></div>');
+    modalClick = function (e) {
+      var b = closest(e.target, '[data-c]'); if (!b) return;
+      var y = b.getAttribute('data-c') === 'yes';
+      closeModal(); if (y) onYes();
+    };
+  }
+
+  // ---------- Eltern-Sperre (Rechenaufgabe) ----------
+  function gate(ok, title) {
+    var a = 5 + rnd(5), b = 6 + rnd(4), sol = a + b, ans = '';
+    var keys = [1, 2, 3, 4, 5, 6, 7, 8, 9, '✕', 0, '⌫'];
+    openModal('<div class="gate"><div class="g-t">' + esc(title || '🔒 Nur für Mama & Papa') + '</div><div class="gq">' + a + ' + ' + b + ' = ?</div><div class="gd" id="gd">&nbsp;</div><div class="pad">' +
+      keys.map(function (x) { return '<button data-k="' + x + '">' + x + '</button>'; }).join('') + '</div></div>');
+    modalClick = function (e) {
+      var btn = closest(e.target, '[data-k]'); if (!btn) return;
+      var x = btn.getAttribute('data-k');
+      if (x === '✕') { closeModal(); return; }
+      if (x === '⌫') ans = ans.slice(0, -1); else if (ans.length < 2) ans += x;
+      var gd = $('#gd'); gd.innerHTML = ans ? ans : '&nbsp;';
+      if (ans.length === 2) {
+        if (+ans === sol) { closeModal(); ok(); }
+        else {
+          gd.className = 'gd shake';
+          setTimeout(function () { ans = ''; gd.className = 'gd'; gd.innerHTML = '&nbsp;'; }, 420);
+        }
+      }
+    };
+  }
+
+  // ---------- Elternbereich ----------
+  var ptab = 'heute';
+  function openParent() {
+    gate(function () { $('#parent').className = 'parent'; renderParent(); });
+  }
+  function closeParent() { $('#parent').className = 'parent hidden'; renderAll(); }
+  function renderParent() {
+    var tabs = [['heute', '📅 Heute'], ['aufgaben', '✅ Aufgaben'], ['kinder', '🧒 Kinder'], ['belohnungen', '🎁 Belohnungen'], ['einst', '⚙️ Einstellungen']];
+    var h = '<div class="p-head"><div class="p-title"><span>🔑 Elternbereich</span><button class="btn small" data-p="close">Fertig</button></div><div class="p-tabs">' +
+      tabs.map(function (t) { return '<button data-ptab="' + t[0] + '" class="' + (t[0] === ptab ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') +
+      '</div></div><div class="p-body">';
+    if (!canStore) h += '<div class="warnbox">⚠️ In dieser Vorschau kann nicht dauerhaft gespeichert werden. Öffne die App über ihren eigenen Link, damit alles erhalten bleibt.</div>';
+    if (ptab === 'heute') h += pToday();
+    else if (ptab === 'aufgaben') h += pTasks();
+    else if (ptab === 'kinder') h += pKids();
+    else if (ptab === 'belohnungen') h += pRewards();
+    else h += pSettings();
+    h += '</div>';
+    var p = $('#parent'), st = p.scrollTop;
+    p.innerHTML = h;
+    p.scrollTop = st;
+  }
+  function pToday() {
+    var h = '<p class="hint">Tippe eine Aufgabe an, um sie für heute abzuhaken oder zurückzusetzen. Die Sterne werden automatisch angepasst.</p>';
+    S.kids.forEach(function (k) {
+      var list = tasksFor(k), dm = doneMap(k.id), d = 0;
+      list.forEach(function (t) { if (dm[t.id]) d++; });
+      h += '<div class="ph">' + esc(k.avatar) + ' ' + esc(k.name) + '<small>' + d + ' von ' + list.length + ' erledigt · heute ' + starsOn(k.id) + ' ⭐ · Kontostand ' + k.balance + ' ⭐</small></div>';
+      if (!list.length) h += '<div class="none">Heute keine Aufgaben.</div>';
+      list.forEach(function (t) {
+        var dn = !!dm[t.id];
+        h += '<div class="row tap" data-tog="' + k.id + '|' + t.id + '"><div class="ic">' + esc(t.icon) + '</div><div class="tx"><div class="t1">' + esc(t.name) + '</div><div class="t2">' + starsStr(t.stars) + ' · ' + slotLabel(t.slot) + '</div></div><div class="tg' + (dn ? ' on' : '') + '">' + (dn ? '✔' : '') + '</div></div>';
+      });
+    });
+    return h;
+  }
+  function pTasks() {
+    var h = '<button class="btn block" data-p="newtask">＋ Neue Aufgabe</button>';
+    SLOTS.forEach(function (s) {
+      var ts = S.tasks.filter(function (t) { return t.slot === s.id; });
+      h += '<div class="ph">' + s.icon + ' ' + s.label + '</div>';
+      if (!ts.length) h += '<div class="none">Noch keine Aufgaben.</div>';
+      ts.forEach(function (t) {
+        var meta = [starsStr(t.stars), daysText(t.days), kidsText(t.kids)].filter(Boolean).join(' · ');
+        h += '<div class="row"><div class="ic">' + esc(t.icon) + '</div><div class="tx"><div class="t1">' + esc(t.name) + '</div><div class="t2">' + meta + '</div></div>' +
+          '<button class="ib" data-up="' + t.id + '" aria-label="nach oben">↑</button><button class="ib" data-down="' + t.id + '" aria-label="nach unten">↓</button>' +
+          '<button class="ib" data-edit="' + t.id + '" aria-label="bearbeiten">✎</button><button class="ib del" data-del="' + t.id + '" aria-label="löschen">🗑</button></div>';
+      });
+    });
+    return h;
+  }
+  function pKids() {
+    var h = '<p class="hint">Tippe auf das Tier, um es zu ändern. Sterne kannst du hier auch von Hand anpassen.</p>';
+    S.kids.forEach(function (k) {
+      h += '<div class="kcard"><div class="krow"><button class="kav" data-kav="' + k.id + '" style="background:' + rgba(k.color, 0.25) + '">' + esc(k.avatar) + '</button>' +
+        '<div style="flex:1;min-width:0"><input class="in" data-kname="' + k.id + '" value="' + esc(k.name) + '" maxlength="20" placeholder="Name"><div class="cols">' +
+        COLORS.map(function (c) { return '<button class="col' + (c === k.color ? ' on' : '') + '" data-kcol="' + k.id + '|' + c + '" style="background:' + c + '" aria-label="Farbe"></button>'; }).join('') +
+        '</div></div></div><div class="kst"><span class="t1">Sterne:</span><button class="ib" data-kminus="' + k.id + '">−</button><b>' + k.balance + ' ⭐</b><button class="ib" data-kplus="' + k.id + '">＋</button>' +
+        '<span class="t2" style="margin-left:12px">insgesamt gesammelt: ' + k.total + '</span></div>' +
+        (S.kids.length > 1 ? '<div style="margin-top:10px"><button class="btn warn small" data-kdel="' + k.id + '">Kind entfernen</button></div>' : '') + '</div>';
+    });
+    h += '<button class="btn block" data-p="newkid">＋ Kind hinzufügen</button>';
+    return h;
+  }
+  function pRewards() {
+    var h = '<button class="btn block" data-p="newreward">＋ Neue Belohnung</button><div class="ph">Belohnungen</div>';
+    if (!S.rewards.length) h += '<div class="none">Noch keine Belohnungen.</div>';
+    S.rewards.slice().sort(function (a, b) { return a.cost - b.cost; }).forEach(function (r) {
+      h += '<div class="row"><div class="ic">' + esc(r.icon) + '</div><div class="tx"><div class="t1">' + esc(r.name) + '</div><div class="t2">' + r.cost + ' ⭐</div></div>' +
+        '<button class="ib" data-redit="' + r.id + '">✎</button><button class="ib del" data-rdel="' + r.id + '">🗑</button></div>';
+    });
+    h += '<div class="ph">Zuletzt eingelöst</div>';
+    if (!S.log.length) h += '<div class="none">Noch nichts eingelöst.</div>';
+    S.log.slice(0, 15).forEach(function (l) {
+      var k = kidById(l.k), p = String(l.d).split('-');
+      h += '<div class="row"><div class="ic">' + esc(l.i) + '</div><div class="tx"><div class="t1">' + esc(l.n) + '</div><div class="t2">' + p[2] + '.' + p[1] + '. · ' + esc(k ? k.name : '?') + ' · −' + l.c + ' ⭐</div></div></div>';
+    });
+    return h;
+  }
+  function swRow(key, label, sub) {
+    var on = !!S.settings[key];
+    return '<div class="row tap" data-set="' + key + '"><div class="tx"><div class="t1">' + label + '</div>' + (sub ? '<div class="t2">' + sub + '</div>' : '') + '</div><div class="sw' + (on ? ' on' : '') + '"><i></i></div></div>';
+  }
+  function pSettings() {
+    var h = '<label class="f">🌙 Schlafenszeit</label><input type="time" class="in" id="sBed" value="' + esc(S.settings.bedtime) + '" style="max-width:200px">' +
+      '<p class="hint">Bis dahin zeigt die App den Countdown, danach wird der Himmel zur Nacht.</p>' +
+      '<label class="f">Verhalten</label>' +
+      swRow('sound', '🔊 Töne', 'Glöckchen, wenn ein Stern kommt') +
+      swRow('speech', '🗣️ Vorlesen', 'Lob und Aufgaben werden laut gesprochen') +
+      swRow('confirm', '👍 Sterne nur mit Eltern-OK', 'Vor jedem Stern muss Mama oder Papa eine Rechenaufgabe lösen') +
+      '<button class="btn sec" data-p="voice">Stimme testen</button> <button class="btn sec" data-p="fs">Vollbild an/aus</button>' +
+      '<label class="f">💾 Datensicherung</label><p class="hint">Sichert Aufgaben, Kinder, Belohnungen und Sterne – z. B. um alles vom Handy aufs Tablet zu übertragen.</p>' +
+      (window.self === window.top ? '<button class="btn sec" data-p="export">Als Datei speichern</button>' : '') + '<button class="btn sec" data-p="copy">Backup-Text anzeigen</button><button class="btn sec" data-p="import">Backup einspielen</button>' +
+      '<label class="f">⚠️ Zurücksetzen</label><button class="btn warn" data-p="resetstars">Alle Sterne auf 0</button><button class="btn warn" data-p="resetall">Alles löschen</button>' +
+      '<p class="ver">Sternenhelfer v' + VERSION + '</p>';
+    return h;
+  }
+
+  function moveTask(id, dir) {
+    var i = -1, j, t;
+    for (var x = 0; x < S.tasks.length; x++) if (S.tasks[x].id === id) i = x;
+    if (i < 0) return;
+    t = S.tasks[i];
+    j = i + dir;
+    while (j >= 0 && j < S.tasks.length && S.tasks[j].slot !== t.slot) j += dir;
+    if (j < 0 || j >= S.tasks.length) return;
+    S.tasks[i] = S.tasks[j]; S.tasks[j] = t;
+    save(); renderParent();
+  }
+
+  // Aufgaben-Editor
+  function emojiGrid(list, cur, attr) {
+    return '<div class="emojis">' + list.map(function (e) { return '<button data-' + attr + '="' + e + '" class="' + (e === cur ? 'on' : '') + '">' + e + '</button>'; }).join('') + '</div>';
+  }
+  function editTask(orig) {
+    var isNew = !orig;
+    var d = orig ? clone(orig) : { id: uid(), name: '', icon: '⭐', stars: 1, slot: currentSlot(), days: ALLDAYS.slice(), kids: [] };
+    function html() {
+      var h = '<div class="m-t">' + (isNew ? '＋ Neue Aufgabe' : '✎ Aufgabe bearbeiten') + '</div>';
+      if (isNew) {
+        h += '<label class="f">💡 Ideen (antippen)</label><div class="ideas">' + IDEAS.map(function (x, i) { return '<button data-idea="' + i + '">' + x[1] + ' ' + esc(x[0]) + '</button>'; }).join('') + '</div>';
+      }
+      h += '<label class="f">Name</label><input class="in" id="tName" value="' + esc(d.name) + '" maxlength="40" placeholder="z. B. Zähne putzen">';
+      h += '<label class="f">Bild</label><div class="pick"><div class="pv" id="tPv">' + esc(d.icon) + '</div><input class="in" id="tIcon" placeholder="oder eigenes Emoji eintippen" maxlength="12"></div>' + emojiGrid(TASK_EMOJI, d.icon, 'em');
+      h += '<label class="f">Wie viele Sterne?</label><div class="seg">' + [1, 2, 3].map(function (n) { return '<button data-stars="' + n + '" class="' + (d.stars === n ? 'on' : '') + '">' + starsStr(n) + '</button>'; }).join('') + '</div>';
+      h += '<label class="f">Tageszeit</label><div class="seg">' + SLOTS.map(function (s) { return '<button data-slot="' + s.id + '" class="' + (d.slot === s.id ? 'on' : '') + '">' + s.icon + ' ' + s.label + '</button>'; }).join('') + '</div>';
+      h += '<label class="f">An welchen Tagen?</label><div class="seg">' + DAYS.map(function (x) { return '<button data-day="' + x.n + '" class="' + (d.days.indexOf(x.n) >= 0 ? 'on' : '') + '">' + x.l + '</button>'; }).join('') + '</div>' +
+        '<div class="seg q"><button data-q="all">Jeden Tag</button><button data-q="wk">Mo–Fr</button><button data-q="we">Wochenende</button></div>';
+      if (S.kids.length > 1) {
+        h += '<label class="f">Für wen?</label><div class="seg"><button data-kall="1" class="' + (!d.kids.length ? 'on' : '') + '">Alle Kinder</button>' +
+          S.kids.map(function (k) { return '<button data-tk="' + k.id + '" class="' + (d.kids.indexOf(k.id) >= 0 ? 'on' : '') + '">' + esc(k.avatar) + ' ' + esc(k.name) + '</button>'; }).join('') + '</div>';
+      }
+      h += '<div class="m-actions"><button class="btn sec" data-x="cancel">Abbrechen</button><button class="btn" data-x="save">Speichern</button></div>';
+      return h;
+    }
+    function draw() {
+      var sh = $('#modal .sheet'), st = sh ? sh.scrollTop : 0;
+      var eg = $('#modal .emojis'), es = eg ? eg.scrollTop : 0;
+      var ig = $('#modal .ideas'), is = ig ? ig.scrollLeft : 0;
+      openModal(html());
+      sh = $('#modal .sheet'); if (sh) sh.scrollTop = st;
+      eg = $('#modal .emojis'); if (eg) eg.scrollTop = es;
+      ig = $('#modal .ideas'); if (ig) ig.scrollLeft = is;
+      bind();
+    }
+    function bind() {
+      modalInput = function (e) {
+        if (e.target.id === 'tName') d.name = e.target.value;
+        if (e.target.id === 'tIcon') {
+          var v = e.target.value.trim();
+          if (v) { d.icon = v; $('#tPv').textContent = v; }
+        }
+      };
+      modalClick = function (e) {
+        var b;
+        if ((b = closest(e.target, '[data-idea]'))) {
+          var x = IDEAS[+b.getAttribute('data-idea')];
+          d.name = x[0]; d.icon = x[1]; d.slot = x[2]; draw(); return;
+        }
+        if ((b = closest(e.target, '[data-em]'))) { d.icon = b.getAttribute('data-em'); draw(); return; }
+        if ((b = closest(e.target, '[data-stars]'))) { d.stars = +b.getAttribute('data-stars'); draw(); return; }
+        if ((b = closest(e.target, '[data-slot]'))) { d.slot = b.getAttribute('data-slot'); draw(); return; }
+        if ((b = closest(e.target, '[data-day]'))) {
+          var n = +b.getAttribute('data-day'), i = d.days.indexOf(n);
+          if (i >= 0) d.days.splice(i, 1); else d.days.push(n);
+          draw(); return;
+        }
+        if ((b = closest(e.target, '[data-q]'))) {
+          var q = b.getAttribute('data-q');
+          d.days = q === 'all' ? ALLDAYS.slice() : q === 'wk' ? [1, 2, 3, 4, 5] : [6, 0];
+          draw(); return;
+        }
+        if ((b = closest(e.target, '[data-kall]'))) { d.kids = []; draw(); return; }
+        if ((b = closest(e.target, '[data-tk]'))) {
+          var id = b.getAttribute('data-tk'), j = d.kids.indexOf(id);
+          if (j >= 0) d.kids.splice(j, 1); else d.kids.push(id);
+          if (d.kids.length === S.kids.length) d.kids = [];
+          draw(); return;
+        }
+        if ((b = closest(e.target, '[data-x]'))) {
+          if (b.getAttribute('data-x') === 'cancel') { closeModal(); return; }
+          d.name = String(d.name || '').trim();
+          if (!d.name) { toast('Bitte einen Namen eingeben'); var n2 = $('#tName'); n2.className = 'in shake'; n2.focus(); return; }
+          if (!d.days.length) { toast('Bitte mindestens einen Tag wählen'); return; }
+          if (isNew) S.tasks.push(d);
+          else for (var k = 0; k < S.tasks.length; k++) if (S.tasks[k].id === d.id) S.tasks[k] = d;
+          save(); closeModal(); renderParent();
+          toast(isNew ? 'Aufgabe hinzugefügt ✓' : 'Gespeichert ✓');
+        }
+      };
+    }
+    draw();
+  }
+
+  // Belohnungs-Editor
+  function editReward(orig) {
+    var isNew = !orig;
+    var d = orig ? clone(orig) : { id: uid(), name: '', icon: '🎁', cost: 10 };
+    function html() {
+      return '<div class="m-t">' + (isNew ? '＋ Neue Belohnung' : '✎ Belohnung bearbeiten') + '</div>' +
+        '<label class="f">Name</label><input class="in" id="rName" value="' + esc(d.name) + '" maxlength="40" placeholder="z. B. Eis essen">' +
+        '<label class="f">Bild</label><div class="pick"><div class="pv" id="rPv">' + esc(d.icon) + '</div><input class="in" id="rIcon" placeholder="oder eigenes Emoji eintippen" maxlength="12"></div>' + emojiGrid(REWARD_EMOJI, d.icon, 'rem') +
+        '<label class="f">Wie viele Sterne kostet sie?</label><div class="seg">' + [3, 5, 10, 15, 20, 30, 50].map(function (n) { return '<button data-cost="' + n + '" class="' + (d.cost === n ? 'on' : '') + '">' + n + ' ⭐</button>'; }).join('') + '</div>' +
+        '<input class="in" id="rCost" type="number" min="1" max="999" value="' + d.cost + '" style="max-width:140px">' +
+        '<div class="m-actions"><button class="btn sec" data-x="cancel">Abbrechen</button><button class="btn" data-x="save">Speichern</button></div>';
+    }
+    function draw() {
+      var sh = $('#modal .sheet'), st = sh ? sh.scrollTop : 0;
+      openModal(html());
+      sh = $('#modal .sheet'); if (sh) sh.scrollTop = st;
+    }
+    modalInput = null; modalClick = null;
+    draw();
+    modalInput = function (e) {
+      if (e.target.id === 'rName') d.name = e.target.value;
+      if (e.target.id === 'rCost') d.cost = Math.max(1, Math.min(999, parseInt(e.target.value, 10) || 1));
+      if (e.target.id === 'rIcon') { var v = e.target.value.trim(); if (v) { d.icon = v; $('#rPv').textContent = v; } }
+    };
+    modalClick = function (e) {
+      var b;
+      if ((b = closest(e.target, '[data-rem]'))) { d.icon = b.getAttribute('data-rem'); var mi = modalInput, mc = modalClick; draw(); modalInput = mi; modalClick = mc; return; }
+      if ((b = closest(e.target, '[data-cost]'))) { d.cost = +b.getAttribute('data-cost'); var mi2 = modalInput, mc2 = modalClick; draw(); modalInput = mi2; modalClick = mc2; return; }
+      if ((b = closest(e.target, '[data-x]'))) {
+        if (b.getAttribute('data-x') === 'cancel') { closeModal(); return; }
+        d.name = String(d.name || '').trim();
+        if (!d.name) { toast('Bitte einen Namen eingeben'); return; }
+        if (isNew) S.rewards.push(d);
+        else for (var k = 0; k < S.rewards.length; k++) if (S.rewards[k].id === d.id) S.rewards[k] = d;
+        save(); closeModal(); renderParent();
+        toast('Gespeichert ✓');
+      }
+    };
+  }
+
+  function pickAvatar(kid) {
+    openModal('<div class="m-t">Tier für ' + esc(kid.name) + '</div><label class="f">Antippen zum Auswählen</label>' + emojiGrid(AVATARS, kid.avatar, 'av') +
+      '<div class="m-actions"><button class="btn sec" data-x="cancel">Schließen</button></div>');
+    modalClick = function (e) {
+      var b;
+      if ((b = closest(e.target, '[data-av]'))) { kid.avatar = b.getAttribute('data-av'); save(); closeModal(); renderParent(); return; }
+      if (closest(e.target, '[data-x]')) closeModal();
+    };
+  }
+
+  function exportText() { return JSON.stringify(S); }
+  function doImport(text) {
+    var o;
+    try { o = JSON.parse(text); } catch (e) { toast('Das ist kein gültiges Backup'); return; }
+    if (!o || !o.kids || !o.tasks) { toast('Das ist kein gültiges Backup'); return; }
+    confirmBox('Backup einspielen? Die aktuellen Daten auf diesem Gerät werden ersetzt.', 'Einspielen', function () {
+      S = migrate(o); save(); renderParent(); renderAll(); toast('Backup eingespielt ✓');
+    }, true);
+  }
+  function toggleFS() {
+    var d = document, el = d.documentElement;
+    var fs = d.fullscreenElement || d.webkitFullscreenElement;
+    try {
+      var p = fs ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+      if (p && p.catch) p.catch(function () { toast('Vollbild geht hier leider nicht'); });
+    } catch (e) { toast('Vollbild geht hier leider nicht'); }
+  }
+
+  $('#parent').addEventListener('click', function (e) {
+    var t = e.target, b, k, x;
+    if ((b = closest(t, '[data-ptab]'))) { ptab = b.getAttribute('data-ptab'); $('#parent').scrollTop = 0; renderParent(); return; }
+    if ((b = closest(t, '[data-tog]'))) {
+      x = b.getAttribute('data-tog').split('|');
+      k = kidById(x[0]); var task = taskById(x[1]), key = dayKey();
+      if (!k || !task) return;
+      if (!S.done[key]) S.done[key] = {};
+      if (!S.done[key][k.id]) S.done[key][k.id] = {};
+      var m = S.done[key][k.id];
+      if (m[task.id]) { var v = m[task.id]; delete m[task.id]; k.balance = Math.max(0, k.balance - v); k.total = Math.max(0, k.total - v); }
+      else { m[task.id] = task.stars; k.balance += task.stars; k.total += task.stars; }
+      save(); renderParent(); return;
+    }
+    if ((b = closest(t, '[data-up]'))) { moveTask(b.getAttribute('data-up'), -1); return; }
+    if ((b = closest(t, '[data-down]'))) { moveTask(b.getAttribute('data-down'), 1); return; }
+    if ((b = closest(t, '[data-edit]'))) { editTask(taskById(b.getAttribute('data-edit'))); return; }
+    if ((b = closest(t, '[data-del]'))) {
+      var dt = taskById(b.getAttribute('data-del'));
+      confirmBox('Aufgabe „' + esc(dt.name) + '“ löschen?', 'Löschen', function () {
+        S.tasks = S.tasks.filter(function (z) { return z.id !== dt.id; }); save(); renderParent();
+      }, true);
+      return;
+    }
+    if ((b = closest(t, '[data-redit]'))) { editReward(rewardById(b.getAttribute('data-redit'))); return; }
+    if ((b = closest(t, '[data-rdel]'))) {
+      var dr = rewardById(b.getAttribute('data-rdel'));
+      confirmBox('Belohnung „' + esc(dr.name) + '“ löschen?', 'Löschen', function () {
+        S.rewards = S.rewards.filter(function (z) { return z.id !== dr.id; }); save(); renderParent();
+      }, true);
+      return;
+    }
+    if ((b = closest(t, '[data-kav]'))) { pickAvatar(kidById(b.getAttribute('data-kav'))); return; }
+    if ((b = closest(t, '[data-kcol]'))) { x = b.getAttribute('data-kcol').split('|'); k = kidById(x[0]); if (k) { k.color = x[1]; save(); renderParent(); } return; }
+    if ((b = closest(t, '[data-kplus]'))) { k = kidById(b.getAttribute('data-kplus')); k.balance += 1; save(); renderParent(); return; }
+    if ((b = closest(t, '[data-kminus]'))) { k = kidById(b.getAttribute('data-kminus')); k.balance = Math.max(0, k.balance - 1); save(); renderParent(); return; }
+    if ((b = closest(t, '[data-kdel]'))) {
+      k = kidById(b.getAttribute('data-kdel'));
+      confirmBox(esc(k.name) + ' entfernen? Die Sterne dieses Kindes gehen verloren.', 'Entfernen', function () {
+        S.kids = S.kids.filter(function (z) { return z.id !== k.id; });
+        S.tasks.forEach(function (tk) { tk.kids = tk.kids.filter(function (id) { return id !== k.id; }); });
+        if (S.active === k.id) S.active = S.kids[0].id;
+        save(); renderParent();
+      }, true);
+      return;
+    }
+    if ((b = closest(t, '[data-set]'))) {
+      x = b.getAttribute('data-set'); S.settings[x] = !S.settings[x]; save(); renderParent();
+      if (x === 'sound' && S.settings.sound) chime(false);
+      return;
+    }
+    if ((b = closest(t, '[data-p]'))) {
+      var a = b.getAttribute('data-p');
+      if (a === 'close') closeParent();
+      else if (a === 'newtask') editTask(null);
+      else if (a === 'newreward') editReward(null);
+      else if (a === 'newkid') {
+        var used = S.kids.map(function (z) { return z.avatar; });
+        var av = AVATARS.filter(function (z) { return used.indexOf(z) < 0; })[0] || '⭐';
+        S.kids.push({ id: uid(), name: 'Kind ' + (S.kids.length + 1), avatar: av, color: COLORS[S.kids.length % COLORS.length], balance: 0, total: 0 });
+        save(); renderParent(); toast('Kind hinzugefügt – Namen oben eintippen');
+      }
+      else if (a === 'voice') { var was = S.settings.speech; S.settings.speech = true; say('Hallo ' + activeKid().name + '! Super gemacht! Zwei Sterne!'); S.settings.speech = was; }
+      else if (a === 'fs') toggleFS();
+      else if (a === 'export') {
+        try {
+          var blob = new Blob([exportText()], { type: 'application/json' });
+          var url = URL.createObjectURL(blob), link = document.createElement('a');
+          link.href = url; link.download = 'sternenhelfer-backup-' + dayKey() + '.json';
+          document.body.appendChild(link); link.click(); document.body.removeChild(link);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+          toast('Backup wird gespeichert');
+        } catch (err) { toast('Speichern ging nicht – nutze „Backup-Text anzeigen“'); }
+      }
+      else if (a === 'copy') {
+        openModal('<div class="m-t">Backup-Text</div><p class="hint">Kopiere den Text und schick ihn dir z. B. per WhatsApp. Auf dem anderen Gerät unter „Backup einspielen“ einfügen.</p><textarea class="in" id="bk" readonly>' + esc(exportText()) + '</textarea>' +
+          '<div class="m-actions"><button class="btn sec" data-x="cancel">Schließen</button><button class="btn" data-x="copy">Kopieren</button></div>');
+        modalClick = function (ev) {
+          var bb = closest(ev.target, '[data-x]'); if (!bb) return;
+          if (bb.getAttribute('data-x') === 'cancel') { closeModal(); return; }
+          var ta = $('#bk'), txt = ta.value, done = false;
+          try { ta.removeAttribute('readonly'); ta.focus(); ta.select(); done = document.execCommand('copy'); ta.setAttribute('readonly', ''); } catch (er) { }
+          if (!done && navigator.clipboard) { navigator.clipboard.writeText(txt).then(function () { toast('Kopiert ✓'); }, function () { toast('Bitte Text markieren und kopieren'); }); }
+          else toast(done ? 'Kopiert ✓' : 'Bitte Text markieren und kopieren');
+        };
+      }
+      else if (a === 'import') {
+        openModal('<div class="m-t">Backup einspielen</div><p class="hint">Backup-Datei wählen oder den Backup-Text einfügen.</p><input type="file" id="bkf" accept=".json,application/json,text/plain" class="in"><label class="f">oder Text einfügen</label><textarea class="in" id="bkt" placeholder="{ … }"></textarea>' +
+          '<div class="m-actions"><button class="btn sec" data-x="cancel">Abbrechen</button><button class="btn" data-x="go">Einspielen</button></div>');
+        $('#bkf').addEventListener('change', function (ev) {
+          var f = ev.target.files && ev.target.files[0]; if (!f) return;
+          var rd = new FileReader();
+          rd.onload = function () { doImport(String(rd.result)); };
+          rd.readAsText(f);
+        });
+        modalClick = function (ev) {
+          var bb = closest(ev.target, '[data-x]'); if (!bb) return;
+          if (bb.getAttribute('data-x') === 'cancel') { closeModal(); return; }
+          var v = $('#bkt').value.trim();
+          if (!v) { toast('Bitte Datei wählen oder Text einfügen'); return; }
+          doImport(v);
+        };
+      }
+      else if (a === 'resetstars') {
+        confirmBox('Alle Sterne aller Kinder auf 0 setzen? Aufgaben und Belohnungen bleiben.', 'Auf 0 setzen', function () {
+          S.kids.forEach(function (z) { z.balance = 0; z.total = 0; }); S.done = {}; S.log = []; save(); renderParent(); toast('Sterne zurückgesetzt');
+        }, true);
+      }
+      else if (a === 'resetall') {
+        confirmBox('Wirklich alles löschen und mit den Beispiel-Aufgaben neu starten?', 'Alles löschen', function () {
+          S = defaults(); S.welcomed = true; save(); ptab = 'heute'; renderParent(); renderAll(); toast('Neu gestartet');
+        }, true);
+      }
+    }
+  });
+  $('#parent').addEventListener('input', function (e) {
+    var id = e.target.getAttribute('data-kname');
+    if (id) { var k = kidById(id); if (k) { k.name = e.target.value.trim() || k.name; save(); } }
+  });
+  $('#parent').addEventListener('change', function (e) {
+    if (e.target.id === 'sBed' && e.target.value) { S.settings.bedtime = e.target.value; save(); applyTheme(); renderHeader(); toast('Schlafenszeit: ' + e.target.value + ' Uhr'); }
+    var id = e.target.getAttribute('data-kname');
+    if (id) { var k = kidById(id); if (k && !e.target.value.trim()) e.target.value = k.name; }
+  });
+
+  // ---------- Ereignisse Kinderansicht ----------
+  $('#view').addEventListener('click', function (e) {
+    var c = closest(e.target, '[data-task]'); if (c) { onTaskTap(c); return; }
+    var r = closest(e.target, '[data-redeem]'); if (r) { onRewardTap(r); return; }
+  });
+  $('#kidTabs').addEventListener('click', function (e) {
+    var b = closest(e.target, '[data-kid]'); if (!b) return;
+    var id = b.getAttribute('data-kid');
+    if (id !== S.active) { S.active = id; save(); renderAll(); }
+    say('Hallo ' + activeKid().name + '!');
+  });
+  var navBtns = document.querySelectorAll('.bottom button');
+  for (var nb = 0; nb < navBtns.length; nb++) {
+    navBtns[nb].addEventListener('click', function () { view = this.getAttribute('data-view'); renderAll(); window.scrollTo(0, 0); });
+  }
+  $('#balance').addEventListener('click', function () {
+    var k = activeKid();
+    say('Du hast ' + (k.balance === 1 ? 'einen Stern' : k.balance + ' Sterne') + '!');
+    if (view !== 'rewards') { view = 'rewards'; renderAll(); window.scrollTo(0, 0); }
+  });
+  $('#parentBtn').addEventListener('click', openParent);
+
+  function tick() {
+    if (dayKey() !== curDay) { curDay = dayKey(); pruneOld(); save(); renderAll(); if ($('#parent').className.indexOf('hidden') < 0) renderParent(); }
+    else { applyTheme(); $('#bedtime').textContent = bedText(); }
+  }
+  setInterval(tick, 20000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
+
+  // ---------- Start ----------
+  renderAll();
+  if (!S.welcomed) {
+    openModal('<div class="m-t">⭐ Willkommen beim Sternenhelfer!</div>' +
+      '<p class="hint" style="font-size:1rem">Die Kinder tippen eine Aufgabe an, wenn sie erledigt ist – dann fliegen Sterne in die Sammelbox. Mit genug Sternen gibt es Belohnungen.</p>' +
+      '<p class="hint" style="font-size:1rem">Über <b>⚙️ oben rechts</b> kommst du mit einer kleinen Rechenaufgabe in den Elternbereich: Aufgaben ergänzen, Kinder anlegen, Belohnungen und Schlafenszeit einstellen.</p>' +
+      '<div class="m-actions"><button class="btn" data-x="ok">Los geht\'s!</button></div>');
+    modalClick = function (e) { if (closest(e.target, '[data-x]')) { S.welcomed = true; save(); closeModal(); } };
+  }
+
+  // Offline-Modus (nur wenn als eigene Seite geöffnet, z. B. über GitHub Pages)
+  try {
+    if ('serviceWorker' in navigator && location.protocol === 'https:' && window.self === window.top) {
+      navigator.serviceWorker.register('sw.js').catch(function () { });
+    }
+  } catch (e) { }
+})();
+</script>
+</body>
+</html>
