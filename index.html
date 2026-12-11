@@ -239,7 +239,7 @@ textarea.in{min-height:140px;font-family:monospace;font-size:.8rem}
 
   // ---------- Grunddaten ----------
   var KEY = 'sternenhelfer-v1';
-  var VERSION = '1.0';
+  var VERSION = '1.1';
   var SLOTS = [
     { id: 'morgens', label: 'Morgens', icon: '☀️' },
     { id: 'tag', label: 'Tagsüber', icon: '🌤️' },
@@ -312,7 +312,7 @@ textarea.in{min-height:140px;font-family:monospace;font-size:.8rem}
       ],
       done: {},
       log: [],
-      settings: { bedtime: '19:30', sound: true, speech: true, confirm: false },
+      settings: { bedtime: '19:30', sound: true, speech: true, confirm: false, voiceName: '', rate: 0.92 },
       active: k1,
       welcomed: false
     };
@@ -426,27 +426,52 @@ textarea.in{min-height:140px;font-family:monospace;font-size:.8rem}
       });
     } catch (e) { }
   }
-  var voice = null;
+  // ---------- Stimme ----------
+  // Sucht automatisch die natürlichste deutsche Stimme. Eltern können im Eltern-Bereich eine andere wählen.
+  var voice = null, deVoices = [];
+  function voiceScore(v) {
+    var n = (v.name || '') + ' ', sc = 0;
+    if (/natural|neural|online|premium|enhanced|wavenet|studio|hohe qualit/i.test(n)) sc += 50;
+    if (/google/i.test(n)) sc += 30;
+    if (/vicki|marlene|katja|anna|petra|helena|hedda|seraphina|amala|louisa|conrad|killian|hans/i.test(n)) sc += 20;
+    if (v.localService === false) sc += 15;
+    if (/de[-_]DE/i.test(v.lang)) sc += 5;
+    if (/espeak|pico|compact|robot/i.test(n)) sc -= 60;
+    return sc;
+  }
   function pickVoice() {
     try {
-      var vs = window.speechSynthesis.getVoices();
-      for (var i = 0; i < vs.length; i++) if (/^de/i.test(vs[i].lang)) { voice = vs[i]; break; }
+      var vs = window.speechSynthesis.getVoices(), list = [];
+      for (var i = 0; i < vs.length; i++) if (/^de/i.test(vs[i].lang)) list.push(vs[i]);
+      list.sort(function (a, b) { return voiceScore(b) - voiceScore(a); });
+      deVoices = list; voice = list[0] || null;
+      var want = S && S.settings && S.settings.voiceName;
+      if (want) for (var k = 0; k < list.length; k++) if (list[k].name === want) voice = list[k];
     } catch (e) { }
   }
   if ('speechSynthesis' in window) {
     pickVoice();
     try { window.speechSynthesis.onvoiceschanged = pickVoice; } catch (e) { }
   }
+  var sayTimer = null;
   function say(txt) {
     if (!S.settings.speech || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(txt);
-      u.lang = 'de-DE'; if (voice) u.voice = voice;
-      u.rate = 0.95; u.pitch = 1.15;
-      window.speechSynthesis.speak(u);
+      if (!voice) pickVoice();
+      clearTimeout(sayTimer);
+      // kurze Pause nach dem Abbrechen: verhindert abgehackte Anfänge auf Android/Fire-Tablets
+      sayTimer = setTimeout(function () {
+        try {
+          var u = new SpeechSynthesisUtterance(txt);
+          u.lang = voice ? voice.lang : 'de-DE'; if (voice) u.voice = voice;
+          u.rate = +S.settings.rate || 0.92; u.pitch = 1.0; u.volume = 1;
+          window.speechSynthesis.speak(u);
+        } catch (e) { }
+      }, 90);
     } catch (e) { }
   }
+  function starPhrase(n) { return n === 1 ? 'einen Stern' : (n === 2 ? 'zwei Sterne' : n === 3 ? 'drei Sterne' : n + ' Sterne'); }
   function starWord(n) { return n === 1 ? 'Ein Stern!' : n === 2 ? 'Zwei Sterne!' : n === 3 ? 'Drei Sterne!' : n + ' Sterne!'; }
 
   // ---------- Effekte ----------
@@ -635,7 +660,7 @@ textarea.in{min-height:140px;font-family:monospace;font-size:.8rem}
     renderTasks();
     $('#balNum').textContent = before;
     flyStars(from, t.stars, function (i) { $('#balNum').textContent = before + i + 1; bumpBalance(); });
-    say(PRAISE[rnd(PRAISE.length)] + ', ' + k.name + '! ' + t.name + ' geschafft! ' + starWord(t.stars));
+    say(PRAISE[rnd(PRAISE.length)] + ', ' + k.name + '! ' + t.name + ' hast du geschafft. Dafür bekommst du ' + starPhrase(t.stars) + '.');
     var list = tasksFor(k), dm = doneMap(k.id);
     var all = list.length && list.every(function (x) { return dm[x.id]; });
     if (all) {
@@ -646,7 +671,7 @@ textarea.in{min-height:140px;font-family:monospace;font-size:.8rem}
         celebrate(night ? '🌙' : '🏆', 'Alles geschafft, ' + k.name + '!',
           'Du hast heute ' + n + ' Sterne gesammelt. ' + (night ? 'Jetzt ab ins Bett – schlaf schön! 😴' : 'Du bist ein echter Sternenhelfer!'),
           night ? 'Gute Nacht 😴' : 'Juhu! 🎉');
-        say('Wow, ' + k.name + '! Du hast heute alles geschafft! ' + (night ? 'Schlaf schön!' : 'Du bist ein echter Sternenhelfer!'));
+        say('Wow, ' + k.name + '! Du hast heute alles geschafft. ' + (night ? 'Jetzt kuschel dich ins Bett. Schlaf schön!' : 'Du bist ein echter Sternenhelfer!'));
       }, 1300);
     }
   }
@@ -657,12 +682,12 @@ textarea.in{min-height:140px;font-family:monospace;font-size:.8rem}
     if (doneMap(k.id)[t.id]) {
       card.className = card.className.replace(' wig', '') + ' wig';
       setTimeout(function () { card.className = card.className.replace(' wig', ''); }, 520);
-      say('Das hast du schon geschafft! Super!');
+      say('Das hast du heute schon geschafft. Super gemacht!');
       return;
     }
     var from = centerOf(card.querySelector('.chk'));
     if (S.settings.confirm) {
-      say(t.name + '? Zeig es Mama oder Papa!');
+      say(t.name + ', prima! Zeig es schnell Mama oder Papa.');
       gate(function () { complete(t, from); }, '👍 Mama oder Papa bestätigen: ' + t.name);
     } else {
       complete(t, from);
@@ -673,10 +698,10 @@ textarea.in{min-height:140px;font-family:monospace;font-size:.8rem}
     if (!r) return;
     if (k.balance < r.cost) {
       var n = r.cost - k.balance;
-      say(r.name + '. Noch ' + (n === 1 ? 'einen Stern' : n + ' Sterne') + ' sammeln!');
+      say('Für ' + r.name + ' brauchst du noch ' + starPhrase(n) + '. Du schaffst das!');
       return;
     }
-    say(r.name + '! Frag Mama oder Papa!');
+    say(r.name + '! Da musst du Mama oder Papa fragen.');
     gate(function () {
       confirmBox('„' + esc(r.name) + '“ für ' + r.cost + ' ⭐ einlösen?', 'Einlösen', function () {
         k.balance -= r.cost;
@@ -685,7 +710,7 @@ textarea.in{min-height:140px;font-family:monospace;font-size:.8rem}
         save(); renderAll();
         chime(true); confetti(35);
         celebrate(esc(r.icon), r.name + '!', 'Das hast du dir mit ' + r.cost + ' Sternen verdient, ' + k.name + '!', 'Juhu! 🎉');
-        say('Juhu! ' + r.name + '!');
+        say('Juhu, ' + r.name + '! Viel Spaß!');
       });
     }, '🎁 Belohnung einlösen');
   }
@@ -820,6 +845,21 @@ textarea.in{min-height:140px;font-family:monospace;font-size:.8rem}
     var on = !!S.settings[key];
     return '<div class="row tap" data-set="' + key + '"><div class="tx"><div class="t1">' + label + '</div>' + (sub ? '<div class="t2">' + sub + '</div>' : '') + '</div><div class="sw' + (on ? ' on' : '') + '"><i></i></div></div>';
   }
+  function voiceBlock() {
+    pickVoice();
+    var h = '<label class="f">🗣️ Stimme</label>';
+    if (!deVoices.length) return h + '<p class="hint">Auf diesem Gerät wurde keine deutsche Stimme gefunden. In den Geräte-Einstellungen unter Bedienungshilfen → Text-in-Sprache (Sprachausgabe) Deutsch herunterladen.</p>';
+    h += '<select class="in" id="sVoice"><option value="">Automatisch: ' + esc(deVoices[0].name) + '</option>';
+    for (var i = 0; i < deVoices.length; i++) {
+      var v = deVoices[i], tag = voiceScore(v) >= 40 ? ' ★' : '';
+      h += '<option value="' + esc(v.name) + '"' + (S.settings.voiceName === v.name ? ' selected' : '') + '>' + esc(v.name) + tag + '</option>';
+    }
+    h += '</select>';
+    var r = +S.settings.rate || 0.92;
+    h += '<label class="f">Sprechtempo</label><input type="range" class="in" id="sRate" min="0.7" max="1.15" step="0.05" value="' + r + '" style="padding:0">';
+    h += '<p class="hint">★ = besonders natürliche Stimme. Klingt es noch nach Roboter: In den Geräte-Einstellungen unter Bedienungshilfen → Text-in-Sprache bzw. Sprachausgabe die deutsche Stimme in hoher Qualität herunterladen und hier auswählen. Online-Stimmen klingen oft am besten.</p>';
+    return h;
+  }
   function pSettings() {
     var h = '<label class="f">🌙 Schlafenszeit</label><input type="time" class="in" id="sBed" value="' + esc(S.settings.bedtime) + '" style="max-width:200px">' +
       '<p class="hint">Bis dahin zeigt die App den Countdown, danach wird der Himmel zur Nacht.</p>' +
@@ -827,6 +867,7 @@ textarea.in{min-height:140px;font-family:monospace;font-size:.8rem}
       swRow('sound', '🔊 Töne', 'Glöckchen, wenn ein Stern kommt') +
       swRow('speech', '🗣️ Vorlesen', 'Lob und Aufgaben werden laut gesprochen') +
       swRow('confirm', '👍 Sterne nur mit Eltern-OK', 'Vor jedem Stern muss Mama oder Papa eine Rechenaufgabe lösen') +
+      voiceBlock() +
       '<button class="btn sec" data-p="voice">Stimme testen</button> <button class="btn sec" data-p="fs">Vollbild an/aus</button>' +
       '<label class="f">💾 Datensicherung</label><p class="hint">Sichert Aufgaben, Kinder, Belohnungen und Sterne – z. B. um alles vom Handy aufs Tablet zu übertragen.</p>' +
       (window.self === window.top ? '<button class="btn sec" data-p="export">Als Datei speichern</button>' : '') + '<button class="btn sec" data-p="copy">Backup-Text anzeigen</button><button class="btn sec" data-p="import">Backup einspielen</button>' +
@@ -1061,7 +1102,7 @@ textarea.in{min-height:140px;font-family:monospace;font-size:.8rem}
         S.kids.push({ id: uid(), name: 'Kind ' + (S.kids.length + 1), avatar: av, color: COLORS[S.kids.length % COLORS.length], balance: 0, total: 0 });
         save(); renderParent(); toast('Kind hinzugefügt – Namen oben eintippen');
       }
-      else if (a === 'voice') { var was = S.settings.speech; S.settings.speech = true; say('Hallo ' + activeKid().name + '! Super gemacht! Zwei Sterne!'); S.settings.speech = was; }
+      else if (a === 'voice') { var was = S.settings.speech; S.settings.speech = true; say('Hallo ' + activeKid().name + '! Super gemacht. Dafür bekommst du zwei Sterne.'); S.settings.speech = was; }
       else if (a === 'fs') toggleFS();
       else if (a === 'export') {
         try {
@@ -1119,6 +1160,8 @@ textarea.in{min-height:140px;font-family:monospace;font-size:.8rem}
     if (id) { var k = kidById(id); if (k) { k.name = e.target.value.trim() || k.name; save(); } }
   });
   $('#parent').addEventListener('change', function (e) {
+    if (e.target.id === 'sVoice') { S.settings.voiceName = e.target.value; save(); pickVoice(); var was1 = S.settings.speech; S.settings.speech = true; say('Hallo ' + activeKid().name + '! So klinge ich jetzt.'); S.settings.speech = was1; return; }
+    if (e.target.id === 'sRate') { S.settings.rate = +e.target.value; save(); var was2 = S.settings.speech; S.settings.speech = true; say('So schnell spreche ich jetzt.'); S.settings.speech = was2; return; }
     if (e.target.id === 'sBed' && e.target.value) { S.settings.bedtime = e.target.value; save(); applyTheme(); renderHeader(); toast('Schlafenszeit: ' + e.target.value + ' Uhr'); }
     var id = e.target.getAttribute('data-kname');
     if (id) { var k = kidById(id); if (k && !e.target.value.trim()) e.target.value = k.name; }

@@ -1,5 +1,5 @@
 // Sternenhelfer – Offline-Speicher. Bei Änderungen an der App die Versionsnummer erhöhen.
-var CACHE = 'sternenhelfer-v1';
+var CACHE = 'sternenhelfer-v2';
 var FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function (e) {
